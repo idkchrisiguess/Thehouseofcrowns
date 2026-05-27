@@ -9,6 +9,11 @@ import {
     db
     }
     from "./firebase";
+    import {
+        doc,
+        updateDoc
+        }
+        from "firebase/firestore";
 
 export type NPC = {
   id?: string;
@@ -117,7 +122,11 @@ export type NPC = {
     
     ...npc,
     
-    trust:{}
+    memory:{},
+
+reputation:{},
+
+lastAction:null
     
     }
     
@@ -150,5 +159,72 @@ trait: data.trait as string,
 trust: (data.trust as Record<string, number> | undefined) ?? {},
 };
 });
+}
+export async function updateNPCMemory(
+
+    npcId:string,
+    
+    player:string,
+    
+    delta:number
+    
+    ){
+    
+    const snap=
+    
+    await getDocs(
+    
+    collection(
+    db,
+    "npcs"
+    
+    )
+    
+    );
+    
+    const npc=
+    
+    snap.docs.find(
+    n=>
+    n.id===npcId
+    );
+    
+    if(
+    !npc
+    )
+    
+    return;
+    
+    const data=
+    
+    npc.data();
+    
+    const memory=
+    
+    data.memory||{};
+    
+    memory[player]=
+    
+    (
+    memory[player]
+    ||
+    0
+    )+delta;
+    
+    await updateDoc(
+    
+    doc(
+    db,
+    "npcs",
+    npcId
+    ),
+    
+    {
+    
+    memory
+    
+    }
+    
+    );
     
     }
