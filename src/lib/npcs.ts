@@ -1,5 +1,6 @@
 import { addDoc, collection, doc, getDocs, runTransaction } from "firebase/firestore";
 
+import { CANON_NPCS } from "./canon/npcs";
 import { db } from "./firebase";
 
 export type NPC = {
@@ -8,33 +9,6 @@ export type NPC = {
   trait: string;
   trust?: Record<string, number>;
 };
-
-const NPCS = [
-  {
-    name: "Lady Beatrice",
-    trait: "Protective",
-    agenda: "Recruit Allies",
-    favor: 0,
-  },
-  {
-    name: "Archon Malichor",
-    trait: "Suspicious",
-    agenda: "Expose Traitors",
-    favor: 0,
-  },
-  {
-    name: "Brother Hollow",
-    trait: "Manipulative",
-    agenda: "Increase Chaos",
-    favor: 0,
-  },
-  {
-    name: "Speaker Vey",
-    trait: "Ambitious",
-    agenda: "Control Votes",
-    favor: 0,
-  },
-];
 
 export async function seedNPCs(updatedBy = "") {
   const actor = updatedBy.trim();
@@ -45,9 +19,12 @@ export async function seedNPCs(updatedBy = "") {
   const existing = await getDocs(collection(db, "npcs"));
   if (!existing.empty) return;
 
-  for (const npc of NPCS) {
+  for (const npc of CANON_NPCS) {
     await addDoc(collection(db, "npcs"), {
-      ...npc,
+      name: npc.name,
+      trait: npc.archetype,
+      agenda: npc.agenda,
+      favor: 0,
       memory: {},
       reputation: {},
       lastAction: null,

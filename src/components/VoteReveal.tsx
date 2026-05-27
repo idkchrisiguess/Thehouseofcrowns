@@ -53,7 +53,11 @@ export default function VoteReveal() {
       {isGM ? (
         <button
           type="button"
-          disabled={game?.phase !== GAME_PHASE.REVEAL || loading}
+          disabled={
+            (game?.phase !== GAME_PHASE.BETRAYAL
+              && game?.phase !== GAME_PHASE.RECKONING)
+            || loading
+          }
           className="border px-4 py-2 mt-2 disabled:opacity-30"
           onClick={handleReveal}
         >
@@ -61,7 +65,7 @@ export default function VoteReveal() {
         </button>
       ) : (
         <p className="text-sm text-neutral-500 mt-2">
-          The GM will unseal votes when the court enters the Reveal phase.
+          The GM will unseal votes during Betrayal or Reckoning.
         </p>
       )}
 

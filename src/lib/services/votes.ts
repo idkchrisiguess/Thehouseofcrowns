@@ -10,7 +10,36 @@ import {
 
 import { db } from "../firebase";
 import { auditFields } from "@/src/lib/audit";
+import { createConsequence } from "@/src/lib/consequences";
+import { recordEvent } from "@/src/lib/chronicle";
 import type { Vote } from "@/src/types/vote";
+
+async function isAlliedVote(voter: string, target: string): Promise<boolean> {
+  const relationshipSnap = await getDocs(collection(db, "relationships"));
+  const docs = Array.isArray(
+    (relationshipSnap as { docs?: unknown[] } | undefined)?.docs
+  )
+    ? ((relationshipSnap as { docs: unknown[] }).docs as Array<{
+        data?: () => Record<string, unknown>;
+      }>)
+    : [];
+  const latest = docs
+    .map((docSnap) =>
+      typeof docSnap.data === "function" ? docSnap.data() : {}
+    )
+    .filter(
+      (entry) =>
+        (entry.from as string | undefined) === voter &&
+        (entry.to as string | undefined) === target
+    )
+    .sort(
+      (a, b) =>
+        Number((b.createdAt as number | undefined) ?? 0) -
+        Number((a.createdAt as number | undefined) ?? 0)
+    )[0];
+
+  return Number((latest?.value as number | undefined) ?? 0) > 0;
+}
 
 export async function castVote(
   voter: string,
@@ -38,6 +67,11 @@ export async function castVote(
   });
 
   await batch.commit();
+
+  if (await isAlliedVote(voter, target)) {
+    await createConsequence("SCANDAL", voter, target, 2);
+    await recordEvent("SCANDAL", `${voter} betrayed ally ${target}`, actor);
+  }
 }
 
 export async function revealVotes(updatedBy: string) {
@@ -50,7 +84,32 @@ export async function revealVotes(updatedBy: string) {
 
   if (preliminary.empty) return;
 
-  const refs = preliminary.docs.map((voteDoc) => voteDoc.ref);
+  const docs = Array.isArray((preliminary as { docs?: unknown[] }).docs)
+    ? ((preliminary as { docs: unknown[] }).docs as Array<{
+        ref: unknown;
+        data?: () => Record<string, unknown>;
+      }>)
+    : [];
+
+  const pendingVotes = docs
+    .map((voteDoc) => ({
+      ref: voteDoc.ref,
+      voter:
+        typeof voteDoc.data === "function"
+          ? (voteDoc.data().voter as string)
+          : "",
+      target:
+        typeof voteDoc.data === "function"
+          ? (voteDoc.data().target as string)
+          : "",
+      revealed:
+        typeof voteDoc.data === "function"
+          ? (voteDoc.data().revealed as boolean)
+          : false,
+    }))
+    .filter((vote) => vote.revealed !== true);
+
+  const refs = pendingVotes.map((vote) => vote.ref);
 
   await runTransaction(db, async (tx) => {
     for (const ref of refs) {
@@ -63,6 +122,16 @@ export async function revealVotes(updatedBy: string) {
       });
     }
   });
+
+  for (const vote of pendingVotes) {
+    if (!vote.voter || !vote.target) continue;
+    await createConsequence("EXPOSURE", vote.voter, vote.target, 1);
+    await recordEvent(
+      "EXPOSURE",
+      `${vote.voter} was exposed voting against ${vote.target}`,
+      actor
+    );
+  }
 }
 
 export function subscribeVotes(

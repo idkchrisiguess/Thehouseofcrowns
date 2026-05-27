@@ -14,7 +14,9 @@ export default function DiceRoller() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const rollsDisabled = game?.phase === GAME_PHASE.REVEAL;
+  const rollsDisabled =
+    game?.phase === GAME_PHASE.BETRAYAL
+    || game?.phase === GAME_PHASE.RECKONING;
 
   async function roll() {
     if (rollsDisabled) return;
@@ -48,7 +50,7 @@ export default function DiceRoller() {
 
       {rollsDisabled && (
         <p className="text-sm text-neutral-500 mt-2">
-          No rolls during reveal.
+          No rolls during betrayal or reckoning.
         </p>
       )}
 

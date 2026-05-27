@@ -3,21 +3,45 @@ export const GAME_DOC_ID = "current" as const;
 
 /** Game phase values used in Firestore and UI */
 export const GAME_PHASE = {
-  LOBBY: "LOBBY",
-  VOTING: "VOTING",
-  REVEAL: "REVEAL",
-  HOUSE: "HOUSE",
+  ARRIVAL: "ARRIVAL",
+  CONCLAVE: "CONCLAVE",
+  BETRAYAL: "BETRAYAL",
+  RECKONING: "RECKONING",
+  HOUSE_AWAKENS: "HOUSE_AWAKENS",
 } as const;
 
 export type GamePhase =
   (typeof GAME_PHASE)[keyof typeof GAME_PHASE];
 
 export const GAME_PHASE_LABELS: Record<GamePhase, string> = {
-  LOBBY: "The court assembles",
-  VOTING: "Conclave — cast your vote",
-  REVEAL: "Votes laid bare",
-  HOUSE: "The House awakens",
+  ARRIVAL: "The court assembles",
+  CONCLAVE: "Conclave — cast your vote",
+  BETRAYAL: "Votes laid bare",
+  RECKONING: "Aftermath of betrayal",
+  HOUSE_AWAKENS: "The House awakens",
 };
+
+const PHASE_NORMALIZATION_MAP: Record<string, GamePhase> = {
+  LOBBY: GAME_PHASE.ARRIVAL,
+  VOTING: GAME_PHASE.CONCLAVE,
+  REVEAL: GAME_PHASE.BETRAYAL,
+  HOUSE: GAME_PHASE.HOUSE_AWAKENS,
+  ARRIVAL: GAME_PHASE.ARRIVAL,
+  CONCLAVE: GAME_PHASE.CONCLAVE,
+  BETRAYAL: GAME_PHASE.BETRAYAL,
+  RECKONING: GAME_PHASE.RECKONING,
+  HOUSE_AWAKENS: GAME_PHASE.HOUSE_AWAKENS,
+  "HOUSE AWAKENS": GAME_PHASE.HOUSE_AWAKENS,
+};
+
+export function normalizeGamePhase(value: unknown): GamePhase {
+  const normalizedKey =
+    typeof value === "string"
+      ? value.trim().toUpperCase().replace(/\s+/g, " ")
+      : "";
+
+  return PHASE_NORMALIZATION_MAP[normalizedKey] ?? GAME_PHASE.ARRIVAL;
+}
 
 /** Collections cleared on session reset */
 export const SESSION_COLLECTIONS = [

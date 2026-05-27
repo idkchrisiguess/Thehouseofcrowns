@@ -39,7 +39,7 @@ export default function HousePanel() {
       {isGM ? (
         <button
           type="button"
-          disabled={game?.phase !== GAME_PHASE.HOUSE || loading}
+          disabled={game?.phase !== GAME_PHASE.HOUSE_AWAKENS || loading}
           className="border px-4 py-2 mt-2 disabled:opacity-30"
           onClick={trigger}
         >

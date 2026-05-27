@@ -36,7 +36,7 @@ describe("game service", () => {
     expect(setDocMock).toHaveBeenCalledWith(
       { id: "game-ref" },
       expect.objectContaining({
-        phase: GAME_PHASE.LOBBY,
+        phase: GAME_PHASE.ARRIVAL,
         round: 1,
         votingOpen: false,
         houseActive: false,
@@ -93,7 +93,7 @@ describe("game service", () => {
       { id: "game-ref" },
       expect.objectContaining({
         round: 4,
-        phase: GAME_PHASE.LOBBY,
+        phase: GAME_PHASE.ARRIVAL,
         votingOpen: false,
         houseActive: false,
         updatedBy: "GM",
@@ -108,12 +108,12 @@ describe("game service", () => {
     };
     runTransactionMock.mockImplementation(async (_db, fn) => fn(tx));
 
-    await setPhase(GAME_PHASE.HOUSE, "GM");
+    await setPhase(GAME_PHASE.HOUSE_AWAKENS, "GM");
 
     expect(tx.update).toHaveBeenCalledWith(
       { id: "game-ref" },
       expect.objectContaining({
-        phase: GAME_PHASE.HOUSE,
+        phase: GAME_PHASE.HOUSE_AWAKENS,
         votingOpen: false,
         houseActive: true,
         updatedBy: "GM",
@@ -131,7 +131,39 @@ describe("game service", () => {
 
     const result = subscribeGame(callback);
 
-    expect(callback).toHaveBeenCalledWith({ round: 2 });
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        round: 2,
+        phase: GAME_PHASE.ARRIVAL,
+        votingOpen: false,
+        houseActive: false,
+      })
+    );
     expect(result).toBe(unsubscribe);
+  });
+
+  it("normalizes legacy phase values from saved game docs", () => {
+    const callback = vi.fn();
+    onSnapshotMock.mockImplementation((_ref, handler) => {
+      handler({
+        data: () => ({
+          round: 2,
+          phase: "REVEAL",
+          votingOpen: false,
+          houseActive: false,
+        }),
+      });
+      return vi.fn();
+    });
+
+    subscribeGame(callback);
+
+    expect(callback).toHaveBeenCalledWith(
+      expect.objectContaining({
+        phase: GAME_PHASE.BETRAYAL,
+        votingOpen: false,
+        houseActive: false,
+      })
+    );
   });
 });

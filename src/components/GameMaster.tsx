@@ -96,33 +96,41 @@ export default function GM() {
           type="button"
           className="border px-3 py-1 disabled:opacity-50"
           disabled={phaseBusy}
-          onClick={() => setPhaseSafe(GAME_PHASE.LOBBY)}
+          onClick={() => setPhaseSafe(GAME_PHASE.ARRIVAL)}
         >
-          Lobby
+          Arrival
         </button>
         <button
           type="button"
           className="border px-3 py-1 disabled:opacity-50"
           disabled={phaseBusy}
-          onClick={() => setPhaseSafe(GAME_PHASE.VOTING)}
+          onClick={() => setPhaseSafe(GAME_PHASE.CONCLAVE)}
         >
-          Open Conclave
+          Conclave
         </button>
         <button
           type="button"
           className="border px-3 py-1 disabled:opacity-50"
           disabled={phaseBusy}
-          onClick={() => setPhaseSafe(GAME_PHASE.REVEAL)}
+          onClick={() => setPhaseSafe(GAME_PHASE.BETRAYAL)}
         >
-          Reveal Votes
+          Betrayal
         </button>
         <button
           type="button"
           className="border px-3 py-1 disabled:opacity-50"
           disabled={phaseBusy}
-          onClick={() => setPhaseSafe(GAME_PHASE.HOUSE)}
+          onClick={() => setPhaseSafe(GAME_PHASE.RECKONING)}
         >
-          Awaken the House
+          Reckoning
+        </button>
+        <button
+          type="button"
+          className="border px-3 py-1 disabled:opacity-50"
+          disabled={phaseBusy}
+          onClick={() => setPhaseSafe(GAME_PHASE.HOUSE_AWAKENS)}
+        >
+          House Awakens
         </button>
         <button
           type="button"

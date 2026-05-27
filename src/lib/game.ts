@@ -12,6 +12,7 @@ import {
   GAME_DOC_ID,
   GAME_PHASE,
   type GamePhase,
+  normalizeGamePhase,
 } from "@/src/lib/constants";
 import type { GameState } from "@/src/types/game";
 
@@ -36,7 +37,7 @@ export async function initGame() {
 
   await setDoc(ref, {
     round: 1,
-    phase: GAME_PHASE.LOBBY,
+    phase: GAME_PHASE.ARRIVAL,
     votingOpen: false,
     houseActive: false,
     gmPlayerName: null,
@@ -55,7 +56,7 @@ export async function claimGM(playerName: string): Promise<boolean> {
     if (!snap.exists()) {
       tx.set(ref, {
         round: 1,
-        phase: GAME_PHASE.LOBBY,
+        phase: GAME_PHASE.ARRIVAL,
         votingOpen: false,
         houseActive: false,
         gmPlayerName: trimmed,
@@ -88,8 +89,8 @@ export async function setPhase(phase: GamePhase, updatedBy: string) {
 
     tx.update(ref, {
       phase,
-      votingOpen: phase === GAME_PHASE.VOTING,
-      houseActive: phase === GAME_PHASE.HOUSE,
+      votingOpen: phase === GAME_PHASE.CONCLAVE,
+      houseActive: phase === GAME_PHASE.HOUSE_AWAKENS,
       updatedBy: actor,
     });
   });
@@ -110,7 +111,7 @@ export async function nextRound(updatedBy: string) {
 
     tx.update(ref, {
       round: round + 1,
-      phase: GAME_PHASE.LOBBY,
+      phase: GAME_PHASE.ARRIVAL,
       votingOpen: false,
       houseActive: false,
       updatedBy: actor,
@@ -122,6 +123,18 @@ export function subscribeGame(
   callback: (state: GameState | undefined) => void
 ): Unsubscribe {
   return onSnapshot(gameRef(), (snap) => {
-    callback(snap.data() as GameState | undefined);
+    const data = snap.data() as GameState | undefined;
+    if (!data) {
+      callback(undefined);
+      return;
+    }
+
+    const normalizedPhase = normalizeGamePhase(data.phase);
+    callback({
+      ...data,
+      phase: normalizedPhase,
+      votingOpen: normalizedPhase === GAME_PHASE.CONCLAVE,
+      houseActive: normalizedPhase === GAME_PHASE.HOUSE_AWAKENS,
+    });
   });
 }

@@ -82,7 +82,19 @@ service cloud.firestore {
     }
 
     function validPhase(p) {
-      return p in ['LOBBY', 'VOTING', 'REVEAL', 'HOUSE'];
+      return p in [
+        'ARRIVAL',
+        'CONCLAVE',
+        'BETRAYAL',
+        'RECKONING',
+        'HOUSE_AWAKENS',
+        // Legacy values kept for migration compatibility.
+        'LOBBY',
+        'VOTING',
+        'REVEAL',
+        'HOUSE',
+        'HOUSE AWAKENS',
+      ];
     }
 
     function validCharacterCreate() {

@@ -55,7 +55,7 @@ async function commitBatchedDeletes(refs: DocumentReference[]) {
 async function initializeGameDoc(updatedBy = "") {
   await setDoc(doc(db, GAME_COLLECTION, GAME_DOC_ID), {
     round: 1,
-    phase: GAME_PHASE.LOBBY,
+    phase: GAME_PHASE.ARRIVAL,
     votingOpen: false,
     houseActive: false,
     gmPlayerName: null,

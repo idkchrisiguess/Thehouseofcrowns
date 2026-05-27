@@ -30,7 +30,7 @@ For local setup and command reference, see `README.md`.
 
 - [ ] GM: **Open Conclave** — banner shows voting copy; Vote panel enabled.
 - [ ] Each player casts a vote.
-- [ ] GM: **Reveal Votes** phase, then **Unseal the ballots** — votes appear; tally shows consumed target.
+- [ ] GM enters **Betrayal** (or **Reckoning**), then **Unseal the ballots** — votes appear; tally shows consumed target.
 
 ## 5. House
 
@@ -43,7 +43,7 @@ For local setup and command reference, see `README.md`.
 
 ## 7. Reset (GM)
 
-- [ ] GM: **Reset entire session** — confirm — collections cleared, round 1 / LOBBY restored.
+- [ ] GM: **Reset entire session** — confirm — collections cleared, round 1 / ARRIVAL restored.
 
 ## Known gaps (code review)
 

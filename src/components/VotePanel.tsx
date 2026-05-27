@@ -31,7 +31,7 @@ export default function VotePanel() {
     }
   }
 
-  const votingOpen = game?.phase === GAME_PHASE.VOTING;
+  const votingOpen = game?.phase === GAME_PHASE.CONCLAVE;
   const submitDisabled = !votingOpen || loading;
 
   return (
