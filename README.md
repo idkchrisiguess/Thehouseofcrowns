@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# House of Crowns VTT
 
-## Getting Started
+Multiplayer browser VTT for a single-campaign social intrigue game.  
+Stack: Next.js, Firestore, Zustand, Tailwind, Gemini-powered narration.
 
-First, run the development server:
+## Requirements
+
+- Node.js 20+
+- npm 10+
+- Firebase project with Firestore enabled
+
+## Local Setup
+
+1. Run bootstrap:
+   ```bash
+   npm run setup:local
+   ```
+2. Fill values in `.env.local` (copied from `.env.example`).
+3. Start dev server:
+   ```bash
+   npm run dev
+   ```
+4. Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Variables
+
+Required for app startup (validated at runtime):
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+Optional:
+
+- `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID`
+
+## Commands
+
+- `npm run dev` - start local development server
+- `npm run build` - build production app
+- `npm run start` - run built app
+- `npm run lint` - run ESLint
+- `npx tsc --noEmit` - type-check
+- `npm run test` - run unit tests once
+- `npm run test:watch` - run tests in watch mode
+- `npm run test:coverage` - run tests with coverage
+- `npm run ci:check` - lint + type-check + coverage
+
+## Testing
+
+Core reliability coverage is focused in `src/lib` (`game`, `votes`, `director`).  
+Run:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run test:coverage
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Manual episode verification checklist:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- [Smoke test checklist](docs/SMOKE_TEST.md)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Architecture Brief
 
-## Learn More
+- UI components in `src/components` call service boundary modules in `src/lib/services`.
+- Service boundary handles Firestore reads/writes and external side effects.
+- Compatibility re-export modules remain in `src/lib` for gradual migration.
+- Shared game/session/constants/types live in `src/lib` and `src/types`.
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment Notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Deploy Firestore rules/indexes separately:
+  ```bash
+  firebase deploy --only firestore:rules,firestore:indexes
+  ```
+- Build app before deployment:
+  ```bash
+  npm run build
+  ```
+- Verify environment variables are set in hosting platform before rollout.

@@ -10,13 +10,14 @@ import {
 subscribeRolls
 }
 from "@/src/lib/dice";
+import type { Roll } from "@/src/types/roll";
 
 export default function SessionFeed(){
 
 const[
 rolls,
 setRolls
-]=useState<any[]>([]);
+]=useState<Roll[]>([]);
 
 useEffect(()=>{
 

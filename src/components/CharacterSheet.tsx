@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createCharacter } from "@/src/lib/characters";
+import { createCharacter } from "@/src/lib/services/characters";
 
 export default function CharacterSheet() {
   const [name, setName] = useState("");
@@ -30,7 +30,7 @@ export default function CharacterSheet() {
 
       setName("");
       setFaction("");
-      alert("Character created");
+      alert("Your petition is entered at court.");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to create character";
@@ -43,13 +43,14 @@ export default function CharacterSheet() {
 
   return (
     <main className="p-8">
-      <h1 className="text-2xl mb-4">
-        House of Crowns VTT
-      </h1>
+      <h1 className="text-2xl mb-4">Petition the Court</h1>
+      <p className="text-sm text-neutral-600 mb-4">
+        Register a new candidate before the GM deals secret objectives.
+      </p>
 
       <input
         className="border p-2 mb-2 block"
-        placeholder="Character Name"
+        placeholder="Character name"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
@@ -73,7 +74,7 @@ export default function CharacterSheet() {
         onClick={submit}
         disabled={saving}
       >
-        {saving ? "Creating…" : "Create Character"}
+        {saving ? "Entering court…" : "Create character"}
       </button>
     </main>
   );

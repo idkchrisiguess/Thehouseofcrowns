@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getCharacters } from "@/src/lib/characters";
+import { subscribeCharacters } from "@/src/lib/services/characters";
 import type { Character } from "@/src/types/character";
 
 export default function CharacterList() {
@@ -10,26 +10,20 @@ export default function CharacterList() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    async function load() {
-      try {
+    return subscribeCharacters(
+      (list) => {
         setError(null);
-        const list = await getCharacters();
-        setCharacters(list as Character[]);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load characters");
+        setCharacters(list);
+      },
+      (err) => {
+        setError(err.message);
       }
-    }
-
-    load();
-
-    const timer = setInterval(load, 1500);
-
-    return () => clearInterval(timer);
+    );
   }, []);
 
   return (
     <div className="mt-8">
-      <h2 className="text-xl mb-4">Current Candidates</h2>
+      <h2 className="text-xl mb-4">Candidates at Court</h2>
 
       {error && (
         <p className="text-red-600 text-sm mb-4" role="alert">
@@ -38,7 +32,9 @@ export default function CharacterList() {
       )}
 
       {characters.length === 0 && !error && (
-        <p className="text-sm text-neutral-500">No characters yet.</p>
+        <p className="text-sm text-neutral-500">
+          The hall is empty — create a character to begin.
+        </p>
       )}
 
       {characters.map((c) => (

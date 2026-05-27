@@ -5,24 +5,37 @@ import { useState } from "react";
 import { rollDice } from "@/src/lib/dice";
 import { useGame } from "@/src/lib/useGame";
 import { useSession } from "@/src/lib/session";
+import { GAME_PHASE } from "@/src/lib/constants";
 
 export default function DiceRoller() {
   const game = useGame();
   const { player } = useSession();
   const [result, setResult] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const rollsDisabled = game?.phase === "REVEAL";
+  const rollsDisabled = game?.phase === GAME_PHASE.REVEAL;
 
   async function roll() {
     if (rollsDisabled) return;
 
-    if (!player) {
-      alert("Join session first");
+    if (!player?.trim()) {
+      setError("Join session first.");
+      setResult(null);
       return;
     }
 
-    const value = await rollDice(player);
-    setResult(value);
+    setLoading(true);
+    setError(null);
+
+    try {
+      const value = await rollDice(player);
+      setResult(value);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Roll failed");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -42,13 +55,19 @@ export default function DiceRoller() {
       <button
         type="button"
         className="border px-4 mt-3 disabled:opacity-30"
-        disabled={rollsDisabled}
+        disabled={rollsDisabled || loading}
         onClick={roll}
       >
-        Roll D20
+        {loading ? "Rolling…" : "Roll D20"}
       </button>
 
-      {result !== null && (
+      {error && (
+        <p className="text-red-600 text-sm mt-4" role="alert">
+          {error}
+        </p>
+      )}
+
+      {result !== null && !error && (
         <div className="mt-4 text-3xl">🎲 {result}</div>
       )}
     </div>

@@ -1,152 +1,77 @@
 "use client";
 
-import {
-useState
-}
-from "react";
+import { useState } from "react";
 
-import {
-castVote
-}
-from "@/src/lib/votes";
+import { castVote } from "@/src/lib/services/votes";
 import { useGame } from "@/src/lib/useGame";
-export default function VotePanel(){
+import { GAME_PHASE } from "@/src/lib/constants";
+import { useSession } from "@/src/lib/session";
 
-const game = useGame();
+export default function VotePanel() {
+  const game = useGame();
+  const { player } = useSession();
+  const [voter, setVoter] = useState("");
+  const [target, setTarget] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-const[
-voter,
-setVoter
-]=useState("");
+  async function submit() {
+    const who = voter.trim() || player.trim();
 
-const[
-target,
-setTarget
-]=useState("");
+    setLoading(true);
+    setError(null);
 
-async function submit(){
+    try {
+      await castVote(who, target.trim(), who);
+      alert("Your ballot is cast.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to cast vote");
+    } finally {
+      setLoading(false);
+    }
+  }
 
-await castVote(
-voter,
-target
-);
+  const votingOpen = game?.phase === GAME_PHASE.VOTING;
+  const submitDisabled = !votingOpen || loading;
 
-alert(
-"Vote Cast"
-);
+  return (
+    <div className="border p-6 mt-10">
+      <h2>Conclave Vote</h2>
 
-}
+      <input
+        className="border block mb-2 p-2 w-full max-w-md disabled:opacity-50"
+        placeholder="Your name (defaults to session name)"
+        value={voter}
+        onChange={(e) => setVoter(e.target.value)}
+        disabled={loading}
+      />
 
-return(
+      <input
+        className="border block mb-4 p-2 w-full max-w-md disabled:opacity-50"
+        placeholder="Vote against"
+        value={target}
+        onChange={(e) => setTarget(e.target.value)}
+        disabled={loading}
+      />
 
-<div
-className="
-border
-p-6
-mt-10
-"
->
+      <p className="mb-2 text-sm">
+        {votingOpen ? "The conclave is open." : "The conclave is sealed."}
+      </p>
 
-<h2>
+      <button
+        type="button"
+        disabled={submitDisabled}
+        className="border px-4 py-2 disabled:opacity-30"
+        onClick={submit}
+      >
+        {loading ? "Casting…" : "Cast vote"}
+      </button>
 
-Conclave Vote
-
-</h2>
-
-<input
-
-className="
-border
-block
-mb-2
-"
-
-placeholder="
-Your Name
-"
-
-value={
-voter
-}
-
-onChange={
-e=>
-setVoter(
-e.target.value
-)
-}
-
-/>
-
-<input
-
-className="
-border
-block
-mb-4
-"
-
-placeholder="
-Vote Target
-"
-
-value={
-target
-}
-
-onChange={
-e=>
-setTarget(
-e.target.value
-)
-}
-
-/>
-<div
-className="
-mb-2
-"
->
-
-{
-
-game?.phase==="VOTING"
-
-?
-
-"Voting Open"
-
-:
-
-"Voting Closed"
-
-}
-
-</div>
-<button
-
-disabled={
-game?.phase!=="VOTING"
-}
-
-className="
-border
-px-4
-disabled:opacity-30
-"
-
-onClick={
-submit
-}
-
->
-
-Cast Vote
-
-</button>
-
-</div>
-
-);
-
+      {error && (
+        <p className="text-red-600 text-sm mt-4" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
 }

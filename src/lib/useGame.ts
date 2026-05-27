@@ -1,32 +1,18 @@
 "use client";
 
-import {
-useEffect,
-useState
-} from "react";
+import { useEffect, useState } from "react";
 
-import {
-subscribeGame
-} from "./game";
+import { subscribeGame } from "./game";
+import type { GameState } from "@/src/types/game";
 
-export function useGame(){
+export function useGame(): GameState | null {
+  const [game, setGame] = useState<GameState | null>(null);
 
-const[
-game,
-setGame
-]=
-useState<any>(
-null
-);
+  useEffect(() => {
+    return subscribeGame((data) => {
+      setGame(data ?? null);
+    });
+  }, []);
 
-useEffect(()=>{
-
-return subscribeGame(
-setGame
-);
-
-},[]);
-
-return game;
-
+  return game;
 }

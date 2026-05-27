@@ -1,177 +1,93 @@
 "use client";
 
-import {
-useEffect,
-useState
-}
-from "react";
+import { useEffect, useState } from "react";
 
-import {
-subscribeVotes,
-revealVotes
-}
-from "@/src/lib/votes";
+import { subscribeVotes, revealVotes } from "@/src/lib/services/votes";
 import { useGame } from "@/src/lib/useGame";
-export default function VoteReveal(){
+import { GAME_PHASE } from "@/src/lib/constants";
+import { useIsGM } from "@/src/lib/gm";
+import { useSession } from "@/src/lib/session";
+import type { Vote } from "@/src/types/vote";
 
-const game = useGame();
+export default function VoteReveal() {
+  const game = useGame();
+  const isGM = useIsGM();
+  const { player } = useSession();
+  const [votes, setVotes] = useState<Vote[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-const[
-votes,
-setVotes
-]=
-useState<any[]>(
-[]
-);
+  useEffect(() => {
+    return subscribeVotes(setVotes);
+  }, []);
 
-useEffect(()=>{
+  const visible = votes.filter((v) => v.revealed);
 
-return subscribeVotes(
-setVotes
-);
+  const totals: Record<string, number> = {};
 
-},[]);
+  visible.forEach((v) => {
+    totals[v.target] = (totals[v.target] ?? 0) + 1;
+  });
 
-const visible=
-votes.filter(
-v=>
-v.revealed
-);
+  const loser = Object.entries(totals).sort((a, b) => b[1] - a[1])[0];
 
-const totals:
-Record<
-string,
-number
->=
-{};
+  async function handleReveal() {
+    setLoading(true);
+    setError(null);
 
-visible.forEach(
-v=>{
+    try {
+      await revealVotes(player);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to reveal votes"
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
-totals[
-v.target
-]=
-(
-totals[
-v.target
-]
-||
-0
-)+1;
+  return (
+    <div className="border p-6 mt-10">
+      <h2>Conclave Results</h2>
 
-});
+      {isGM ? (
+        <button
+          type="button"
+          disabled={game?.phase !== GAME_PHASE.REVEAL || loading}
+          className="border px-4 py-2 mt-2 disabled:opacity-30"
+          onClick={handleReveal}
+        >
+          {loading ? "Unsealing…" : "Unseal the ballots"}
+        </button>
+      ) : (
+        <p className="text-sm text-neutral-500 mt-2">
+          The GM will unseal votes when the court enters the Reveal phase.
+        </p>
+      )}
 
-const loser=
+      {error && (
+        <p className="text-red-600 text-sm mt-4" role="alert">
+          {error}
+        </p>
+      )}
 
-Object
-.entries(
-totals
-)
+      {visible.length === 0 && !error && (
+        <p className="text-sm text-neutral-500 mt-4">
+          No revealed votes yet.
+        </p>
+      )}
 
-.sort(
-(
-a,
-b
-)=>
+      {visible.map((v) => (
+        <div key={v.id}>
+          🗳️ {v.voter} → {v.target}
+        </div>
+      ))}
 
-b[1]-a[1]
-
-)[0];
-
-return(
-
-<div
-className="
-border
-p-6
-mt-10
-"
->
-
-<h2>
-
-Conclave Results
-
-</h2>
-
-<button
-
-disabled={
-game?.phase!=="REVEAL"
-}
-
-className="
-border
-px-4
-disabled:opacity-30
-"
-
-onClick={
-revealVotes
-}
-
->
-
-Reveal Votes
-
-</button>
-
-{
-
-visible.map(
-v=>(
-
-<div
-key={
-v.id
-}
->
-
-🗳️
-
-{v.voter}
-
-→
-
-{v.target}
-
-</div>
-
-)
-
-)
-
-}
-
-{
-
-loser&&(
-
-<div
-className="
-mt-6
-text-red-500
-text-xl
-"
->
-
-🏛 CONSUMED BY THE HOUSE:
-
-{loser[0]}
-
-(
-{loser[1]}
-votes
-)
-
-</div>
-
-)
-
-}
-
-</div>
-
-);
-
+      {loser && (
+        <div className="mt-6 text-red-500 text-xl">
+          🏛 Consumed by the House: {loser[0]} ({loser[1]} votes)
+        </div>
+      )}
+    </div>
+  );
 }

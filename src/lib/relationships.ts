@@ -1,89 +1,37 @@
 import {
-    addDoc,
-    collection,
-    onSnapshot
-    }
-    from "firebase/firestore";
-    
-    import {
-    db
-    }
-    from "./firebase";
+  addDoc,
+  collection,
+  onSnapshot,
+  type Unsubscribe,
+} from "firebase/firestore";
 
-export type Relationship = {
-  id?: string;
-  from: string;
-  to: string;
-  value: number;
-  createdAt?: number;
-};
-    
-    export async function updateRelationship(
-    
-    from:string,
-    
-    to:string,
-    
-    value:number
-    
-    ){
-    
-    await addDoc(
-    
-    collection(
-    db,
-    "relationships"
-    ),
-    
-    {
-    
+import { db } from "./firebase";
+import type { Relationship } from "@/src/types/relationship";
+
+export type { Relationship };
+
+export async function updateRelationship(
+  from: string,
+  to: string,
+  value: number
+) {
+  await addDoc(collection(db, "relationships"), {
     from,
-    
     to,
-    
     value,
-    
-    createdAt:
-    Date.now()
-    
-    }
-    
-    );
-    
-    }
-    
-    export function subscribeRelationships(
-    
-    callback:any
-    
-    ){
-    
-    return onSnapshot(
-    
-    collection(
-    db,
-    "relationships"
-    ),
-    
-    snap=>{
-    
+    createdAt: Date.now(),
+  });
+}
+
+export function subscribeRelationships(
+  callback: (relationships: Relationship[]) => void
+): Unsubscribe {
+  return onSnapshot(collection(db, "relationships"), (snap) => {
     callback(
-    
-    snap.docs.map(
-    d=>({
-    
-    id:d.id,
-    
-    ...d.data()
-    
-    })
-    
-    )
-    
+      snap.docs.map((d) => ({
+        id: d.id,
+        ...(d.data() as Omit<Relationship, "id">),
+      }))
     );
-    
-    }
-    
-    );
-    
-    }
+  });
+}

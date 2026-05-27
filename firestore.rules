@@ -1,16 +1,341 @@
-rules_version='2';
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (House of Crowns VTT)
+// ===============================================================
+//
+// Private friend-group session; no Firebase Auth yet.
+// Rules restrict collection paths and validate field shapes.
+// They do NOT authenticate users — anyone with the Firebase config
+// can read/write if rules pass. For real access control:
+//   1. Enable Firebase Authentication (anonymous or email).
+//   2. Gate writes with request.auth != null and optional custom claims.
+//   3. Optionally store a session secret in a server route, not in rules.
+//
+// game/current          — round, phase, votingOpen, houseActive
+// characters/{id}       — name, faction, stats (numbers)
+// objectives/{id}       — characterId, player, title, description, completed
+// votes/{id}            — voter, target, revealed, createdAt
+// events/{id}           — name, effect, value, createdAt
+// chronicle/{id}        — type, text, createdAt
+// npcs/{id}             — name, trait, agenda, favor, memory, reputation, lastAction
+// relationships/{id}    — from, to, value, createdAt
+// rolls/{id}            — player, result, createdAt
+//
+// ===============================================================
 
 service cloud.firestore {
+  match /databases/{database}/documents {
 
-match /databases/{database}/documents {
+    function isString(v) {
+      return v is string && v.size() > 0 && v.size() <= 200;
+    }
 
-match /{document=**} {
+    function isOptionalString(v) {
+      return v == null || (v is string && v.size() <= 200);
+    }
 
-allow read,write:
-if true;
+    function normalized(v) {
+      return v.lower();
+    }
 
-}
+    function gameCurrent() {
+      return get(/databases/$(database)/documents/game/current);
+    }
 
-}
+    function gameCurrentExists() {
+      return exists(/databases/$(database)/documents/game/current);
+    }
 
+    function gmNameFromGame() {
+      return gameCurrent().data.gmPlayerName;
+    }
+
+    function hasClaimedGM() {
+      return gameCurrentExists() && isString(gmNameFromGame());
+    }
+
+    function requestUpdatedBy() {
+      return request.resource.data.updatedBy;
+    }
+
+    function hasUpdatedByField() {
+      return 'updatedBy' in request.resource.data && isString(requestUpdatedBy());
+    }
+
+    function isCurrentGMActor() {
+      return hasClaimedGM()
+        && hasUpdatedByField()
+        && normalized(requestUpdatedBy()) == normalized(gmNameFromGame());
+    }
+
+    function isStat(n) {
+      return n is int && n >= -50 && n <= 50;
+    }
+
+    function isStatOrNumber(n) {
+      return (n is int || n is float) && n >= -50 && n <= 50;
+    }
+
+    function isTimestampOrMillis(t) {
+      return t is int && t > 0;
+    }
+
+    function validPhase(p) {
+      return p in ['LOBBY', 'VOTING', 'REVEAL', 'HOUSE'];
+    }
+
+    function validCharacterCreate() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(
+          ['name', 'faction', 'influence', 'suspicion', 'resolve', 'crownFavor']
+        )
+        && isString(d.name)
+        && isString(d.faction)
+        && isStatOrNumber(d.influence)
+        && isStatOrNumber(d.suspicion)
+        && isStatOrNumber(d.resolve)
+        && isStatOrNumber(d.crownFavor);
+    }
+
+    function validCharacterUpdate() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(
+          ['name', 'faction', 'influence', 'suspicion', 'resolve', 'crownFavor']
+        )
+        && (!('name' in d) || isString(d.name))
+        && (!('faction' in d) || isString(d.faction))
+        && (!('influence' in d) || isStatOrNumber(d.influence))
+        && (!('suspicion' in d) || isStatOrNumber(d.suspicion))
+        && (!('resolve' in d) || isStatOrNumber(d.resolve))
+        && (!('crownFavor' in d) || isStatOrNumber(d.crownFavor));
+    }
+
+    match /game/{docId} {
+      allow read: if docId == 'current';
+      allow create: if docId == 'current'
+        && request.resource.data.keys().hasOnly(
+          [
+            'round',
+            'phase',
+            'votingOpen',
+            'houseActive',
+            'gmPlayerName',
+            'updatedBy',
+          ]
+        )
+        && request.resource.data.round is int
+        && request.resource.data.round >= 1
+        && validPhase(request.resource.data.phase)
+        && request.resource.data.votingOpen is bool
+        && request.resource.data.houseActive is bool
+        && (!('gmPlayerName' in request.resource.data)
+          || request.resource.data.gmPlayerName == null
+          || isString(request.resource.data.gmPlayerName))
+        && (!('updatedBy' in request.resource.data)
+          || isOptionalString(request.resource.data.updatedBy))
+        && (
+          request.resource.data.gmPlayerName == null
+          || (
+            isString(request.resource.data.gmPlayerName)
+            && hasUpdatedByField()
+            && normalized(requestUpdatedBy()) == normalized(request.resource.data.gmPlayerName)
+          )
+        );
+      allow update: if docId == 'current'
+        && request.resource.data.keys().hasOnly(
+          [
+            'round',
+            'phase',
+            'votingOpen',
+            'houseActive',
+            'gmPlayerName',
+            'updatedBy',
+          ]
+        )
+        && request.resource.data.round is int
+        && request.resource.data.round >= 1
+        && validPhase(request.resource.data.phase)
+        && request.resource.data.votingOpen is bool
+        && request.resource.data.houseActive is bool
+        && (!('gmPlayerName' in request.resource.data)
+          || request.resource.data.gmPlayerName == null
+          || isString(request.resource.data.gmPlayerName))
+        && (!('updatedBy' in request.resource.data)
+          || isOptionalString(request.resource.data.updatedBy))
+        && (
+          (
+            resource.data.gmPlayerName == null
+            && isString(request.resource.data.gmPlayerName)
+            && hasUpdatedByField()
+            && normalized(requestUpdatedBy()) == normalized(request.resource.data.gmPlayerName)
+          )
+          || (
+            isString(resource.data.gmPlayerName)
+            && isCurrentGMActor()
+            && normalized(request.resource.data.gmPlayerName) == normalized(resource.data.gmPlayerName)
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /characters/{characterId} {
+      allow read: if true;
+      allow create: if validCharacterCreate();
+      allow update: if validCharacterUpdate();
+      allow delete: if false;
+    }
+
+    match /objectives/{objectiveId} {
+      allow read: if true;
+      allow create: if isCurrentGMActor()
+        && request.resource.data.keys().hasOnly(
+          ['characterId', 'player', 'title', 'description', 'completed', 'updatedBy']
+        )
+        && isString(request.resource.data.player)
+        && isString(request.resource.data.title)
+        && isString(request.resource.data.description)
+        && request.resource.data.completed is bool
+        && isString(request.resource.data.updatedBy)
+        && (!('characterId' in request.resource.data)
+          || isString(request.resource.data.characterId));
+      allow update: if isCurrentGMActor()
+        && request.resource.data.keys().hasOnly(
+          ['characterId', 'player', 'title', 'description', 'completed', 'updatedBy']
+        )
+        && request.resource.data.completed is bool
+        && isString(request.resource.data.updatedBy)
+        && isString(request.resource.data.player)
+        && isString(request.resource.data.title)
+        && isString(request.resource.data.description)
+        && (!('characterId' in request.resource.data)
+          || isString(request.resource.data.characterId));
+      allow delete: if hasClaimedGM();
+    }
+
+    function validVoteDoc() {
+      let d = request.resource.data;
+      return isString(d.voter)
+        && isString(d.target)
+        && d.revealed is bool
+        && (!('createdAt' in d) || isTimestampOrMillis(d.createdAt))
+        && (!('updatedBy' in d) || isString(d.updatedBy));
+    }
+
+    function validNpcDoc() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(
+          [
+            'name',
+            'trait',
+            'agenda',
+            'favor',
+            'memory',
+            'reputation',
+            'lastAction',
+            'updatedBy',
+          ]
+        )
+        && d.keys().hasAll(['name', 'trait'])
+        && isString(d.name)
+        && isString(d.trait)
+        && (!('agenda' in d) || isOptionalString(d.agenda))
+        && (!('favor' in d) || isStatOrNumber(d.favor))
+        && (!('memory' in d) || d.memory is map)
+        && (!('reputation' in d) || d.reputation is map)
+        && (!('lastAction' in d)
+          || d.lastAction == null
+          || isOptionalString(d.lastAction))
+        && (!('updatedBy' in d) || isString(d.updatedBy));
+    }
+
+    match /votes/{voteId} {
+      allow read: if true;
+      allow create: if validVoteDoc()
+        && request.resource.data.keys().hasAll(
+          ['voter', 'target', 'revealed', 'createdAt']
+        )
+        && isTimestampOrMillis(request.resource.data.createdAt)
+        && request.resource.data.revealed == false
+        && (!('updatedBy' in request.resource.data)
+          || normalized(request.resource.data.updatedBy) == normalized(request.resource.data.voter));
+      allow update: if validVoteDoc()
+        && isCurrentGMActor()
+        && request.resource.data.voter == resource.data.voter
+        && request.resource.data.target == resource.data.target
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revealed == true;
+      allow delete: if hasClaimedGM();
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if isCurrentGMActor()
+        && request.resource.data.keys().hasAll(
+          ['name', 'value', 'createdAt', 'updatedBy']
+        )
+        && isString(request.resource.data.name)
+        && isStatOrNumber(request.resource.data.value)
+        && isTimestampOrMillis(request.resource.data.createdAt)
+        && (!('effect' in request.resource.data)
+          || request.resource.data.effect == null
+          || isString(request.resource.data.effect))
+        && (!('updatedBy' in request.resource.data)
+          || isString(request.resource.data.updatedBy));
+      allow update: if false;
+      allow delete: if hasClaimedGM();
+    }
+
+    match /chronicle/{entryId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(
+          ['type', 'text', 'createdAt']
+        )
+        && isString(request.resource.data.type)
+        && isString(request.resource.data.text)
+        && isTimestampOrMillis(request.resource.data.createdAt)
+        && (!('updatedBy' in request.resource.data)
+          || isString(request.resource.data.updatedBy));
+      allow update: if false;
+      allow delete: if hasClaimedGM();
+    }
+
+    match /npcs/{npcId} {
+      allow read: if true;
+      allow create: if validNpcDoc() && isCurrentGMActor();
+      allow update: if validNpcDoc();
+      allow delete: if hasClaimedGM();
+    }
+
+    match /relationships/{relId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(
+          ['from', 'to', 'value', 'createdAt']
+        )
+        && isString(request.resource.data.from)
+        && isString(request.resource.data.to)
+        && isStatOrNumber(request.resource.data.value)
+        && isTimestampOrMillis(request.resource.data.createdAt);
+      allow update: if false;
+      allow delete: if hasClaimedGM();
+    }
+
+    match /rolls/{rollId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(
+          ['player', 'result', 'createdAt']
+        )
+        && isString(request.resource.data.player)
+        && request.resource.data.result is int
+        && request.resource.data.result >= 1
+        && request.resource.data.result <= 100
+        && isTimestampOrMillis(request.resource.data.createdAt);
+      allow update: if false;
+      allow delete: if hasClaimedGM();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
 }

@@ -1,126 +1,38 @@
 "use client";
 
-import {
-useEffect,
-useState
-}
-from "react";
+import { useEffect, useState } from "react";
 
-import {
-subscribeChronicle
-}
-from "@/src/lib/chronicle";
+import { subscribeChronicle } from "@/src/lib/services/chronicle";
+import { CHRONICLE_EVENT_TYPE } from "@/src/lib/constants";
+import type { ChronicleEntry } from "@/src/types/chronicle";
 
-export default function Chronicle(){
+export default function Chronicle() {
+  const [events, setEvents] = useState<ChronicleEntry[]>([]);
 
-const[
-events,
-setEvents
-]=
-useState<any[]>(
-[]
-);
+  useEffect(() => {
+    return subscribeChronicle(setEvents);
+  }, []);
 
-useEffect(()=>{
+  return (
+    <div className="border p-8 mt-10">
+      <h2>📜 Chronicle</h2>
 
-return subscribeChronicle(
-setEvents
-);
+      {events.length === 0 && (
+        <p className="text-sm text-neutral-500 mt-3">
+          The scroll is blank — deeds not yet written.
+        </p>
+      )}
 
-},[]);
-
-return(
-
-<div
-className="
-border
-p-8
-mt-10
-"
->
-
-<h2>
-
-📜 Chronicle
-
-</h2>
-
-{
-
-events.map(
-e=>(
-
-<div
-key={
-e.id
-}
-
-className="
-py-2
-"
->
-
-{
-
-e.type==="ROLL"
-
-&&
-"🎲"
-
-}
-
-{
-
-e.type==="VOTE"
-
-&&
-"🗳"
-
-}
-
-{
-
-e.type==="HOUSE"
-
-&&
-"🏛"
-
-}
-
-{
-
-e.type==="ENDING"
-
-&&
-"👑"
-
-}
-
-{
-
-e.type==="NPC"
-
-&&
-"🎭"
-
-}
-
-{" "}
-
-{
-e.text
-}
-
-</div>
-
-)
-
-)
-
-}
-
-</div>
-
-);
-
+      {events.map((e) => (
+        <div key={e.id} className="py-2 text-sm">
+          {e.type === CHRONICLE_EVENT_TYPE.ROLL && "🎲"}
+          {e.type === CHRONICLE_EVENT_TYPE.VOTE && "🗳"}
+          {e.type === CHRONICLE_EVENT_TYPE.HOUSE && "🏛"}
+          {e.type === CHRONICLE_EVENT_TYPE.ENDING && "👑"}
+          {e.type === CHRONICLE_EVENT_TYPE.NPC && "🎭"}{" "}
+          {e.text}
+        </div>
+      ))}
+    </div>
+  );
 }

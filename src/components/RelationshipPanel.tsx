@@ -33,26 +33,33 @@ value,
 setValue
 ]=useState(0);
 
+const [loading, setLoading] = useState(false);
+const [error, setError] = useState<string | null>(null);
+
 async function save(){
+if(!player?.trim()){
+setError("Join session first.");
+return;
+}
 
-if(
-!player
-)return;
+const targetName = target.trim();
+if(!targetName){
+setError("Enter a target name.");
+return;
+}
 
-await updateRelationship(
+setLoading(true);
+setError(null);
 
-player,
-
-target,
-
-value
-
-);
-
+try{
+await updateRelationship(player,targetName,value);
 setTarget("");
-
 setValue(0);
-
+}catch(err){
+setError(err instanceof Error ? err.message : "Failed to update relationship");
+}finally{
+setLoading(false);
+}
 }
 
 return(
@@ -153,22 +160,21 @@ e.target.value
 />
 
 <button
-
-className="
-border
-px-4
-mt-4
-"
-
-onClick={
-save
-}
-
+type="button"
+className="border px-4 mt-4 disabled:opacity-50"
+onClick={save}
+disabled={loading}
 >
 
-Update Trust
+{loading ? "Saving…" : "Update Trust"}
 
 </button>
+
+{error && (
+<p className="text-red-600 text-sm mt-4" role="alert">
+{error}
+</p>
+)}
 
 </div>
 
